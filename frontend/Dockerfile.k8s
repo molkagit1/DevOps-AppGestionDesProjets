@@ -1,0 +1,14 @@
+# ---------- Étape 1 : build Angular ----------
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+# Le navigateur appellera le backend exposé par Kubernetes (Service NodePort 30081)
+RUN sed -i 's#http://localhost:8080#http://192.168.33.10:30081#g' src/app/services/*.ts
+RUN npm run build
+
+# ---------- Étape 2 : servir les fichiers avec Nginx ----------
+FROM nginx:alpine
+COPY --from=build /app/dist/frontend/browser /usr/share/nginx/html
+EXPOSE 80
